@@ -1,0 +1,66 @@
+{
+  "entities": {
+    "Suggestion": {
+      "title": "Suggestion",
+      "description": "A customer food experience or suggestion",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "userName": { "type": "string" },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["text", "userName", "userId", "createdAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer food order",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "address": { "type": "string" },
+        "items": { 
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "price": { "type": "number" }
+            }
+          }
+        },
+        "totalPrice": { "type": "number" },
+        "status": { 
+          "type": "string", 
+          "enum": ["pending", "preparing", "delivered", "cancelled"] 
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["customerName", "address", "items", "totalPrice", "status", "createdAt"]
+    },
+    "SiteStats": {
+      "title": "Site Statistics",
+      "description": "Global statistics for the site",
+      "type": "object",
+      "properties": {
+        "visitorCount": { "type": "integer" }
+      },
+      "required": ["visitorCount"]
+    }
+  },
+  "firestore": {
+    "/suggestions/{suggestionId}": {
+      "schema": "Suggestion",
+      "description": "Collection of customer food experiences"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Collection of customer orders"
+    },
+    "/stats/visitors": {
+      "schema": "SiteStats",
+      "description": "Global visitor statistics"
+    }
+  }
+}

@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared global helpers
+    function isSignedIn() { return request.auth != null; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    
+    // Suggestion entity validation
+    function isValidSuggestion(data) {
+      return data.keys().hasAll(['text', 'userName', 'userId', 'createdAt']) &&
+             data.keys().size() == 4 &&
+             data.text is string && data.text.size() > 0 && data.text.size() <= 500 &&
+             data.userName is string && data.userName.size() > 0 && data.userName.size() <= 100 &&
+             data.userId is string && data.userId.size() > 0 && data.userId.size() <= 128 &&
+             data.createdAt == request.time;
+    }
+
+    match /suggestions/{suggestionId} {
+      // Allow anyone to read suggestions (it's a public experience wall)
+      allow list: if true;
+      allow get: if true;
+      
+      // Allow anyone to create a suggestion if it follows the schema
+      // Since we don't have mandatory login yet, we allow public writes with validation
+      allow create: if isValidId(suggestionId) && isValidSuggestion(incoming());
+      
+      // Suggestions are immutable once posted
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow read, write: if true;
+    }
+
+    match /stats/visitors {
+      allow get: if true;
+      // Allow increments. Since there's only one field, any update that keeps it an int and increments is fine.
+      // In a more complex app we'd check affectedKeys().
+      allow update: if incoming().visitorCount is int && 
+                     incoming().visitorCount == resource.data.visitorCount + 1;
+      
+      // Allow creation for initialization
+      allow create: if incoming().visitorCount is int && incoming().visitorCount >= 0;
+    }
+  }
+}
